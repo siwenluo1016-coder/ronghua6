@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>绒花制作工具展示页</title>
+  <style>
+    /* ========== 修改：音乐图标样式 ========== */
+    #music-icon {
+      position: absolute; /* 相对于背景图片容器定位 */
+      top: 25px;
+      right: 25px;
+      width: 50px;
+      height: auto;
+      z-index: 9999; /* 最高层级 */
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      animation: fadeIn 2s ease forwards;
+      animation-delay: 1s;
+      opacity: 0;
+    }
+
+    #music-icon:hover {
+      transform: scale(1.05);
+    }
+
+    /* ========== 新增：淡入动画 ========== */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ========== 新增：zi3图片专用样式 ========== */
+    #zi3Image {
+      position: absolute !important;
+      top: 30% !important;
+      left: 50% !important;
+      transform: translate(-50%, -50%) !important;
+      width: 270px !important;
+      height: auto !important;
+      max-width: 90% !important;
+      display: block !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      z-index: 2002 !important;
+      pointer-events: none !important;
+    }
+
+    /* ========== 手指动画：左下角↔中央 ========== */
+    @keyframes fingerMoveInPage {
+      0%, 100% {
+        top: 90%;
+        left: 15%;
+        transform: translate(0, 0) scale(1);
+      }
+      50% {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+    }
+
+    /* ========== 结果页透明覆盖层 ========== */
+    .result-cover-touming {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      visibility: visible !important;
+      opacity: 1 !important;
+      background: url("./touming.png") no-repeat center;
+      background-size: cover;
+      z-index: 9998;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* ========== 结果页手指样式 ========== */
+    .result-finger {
+      position: absolute;
+      top: 90%;
+      left: 15%;
+      display: block !important;
+      opacity: 1 !important;
+      width: 100px !important;
+      height: 100px !important;
+      background: url("finger.png") no-repeat center !important;
+      background-size: contain !important;
+      z-index: 9999 !important;
+      pointer-events: none;
+      animation: fingerMoveInPage 2.5s ease-in-out infinite !important;
+      transform-origin: center;
+    }
+
+    /* 结果页下一步按钮 */
+    .result-next-btn {
+      position: absolute;
+      top: 700px;
+      right: 20px;
+      width: 150px;
+      height: 75px;
+      z-index: 2000;
+      cursor: pointer;
+      background: url("./next.png") no-repeat center;
+      background-size: 100% 100%;
+      display: none;
+    }
+    .result-next-btn.active {
+      display: block;
+    }
+    
+    /* 隐藏类 */
+    .hidden-all {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+
+    /* ========== 基础样式 ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #f0e6d2;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: env(safe-area-inset-top);
+      padding: 20px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .page-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      width: 640px;
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-page {
+      width: 100%;
+      min-height: 100vh;
+      overflow: visible;
+    }
+
+    .result-bg-container {
+      position: relative;
+      width: 640px;
+      height: 1030px;
+      overflow: hidden;
+      background: url("dabeijing.jpg") no-repeat center center;
+      background-size: cover;
+      background-position: center 80%;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    /* ========== 新增：传花视频背景样式（修改后） ========== */
+    .chuanhua-bg-video {
+      position: absolute;
+      z-index: 18; /* 低于圆盘z-index:20 */
+      pointer-events: none; /* 禁止视频交互，不影响上层元素 */
+      display: none; /* 默认隐藏 */
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    /* 传花视频播放时显示 */
+    .chuanhua-bg-video.playing {
+      display: block;
+      opacity: 1;
+    }
+
+    .center-img-wrapper {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      height: auto;
+      z-index: 12;
+      transition: all 0.8s ease;
+    }
+
+    #centerMainImg {
+      width: 100%;
+      height: auto;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #centerMainImg.replaced {
+      width: 350px;
+      height: auto;
+    }
+    
+    .center-img-wrapper.replaced-container {
+      width: 350px;
+      top: 50%;
+      left: 52%;
+      transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    #centerMainImg.second-replaced {
+      width: 300px;
+      height: auto;
+    }
+    
+    .center-img-wrapper.second-replaced-container {
+      width: 400px;
+      top: 50%;
+      left: 55%;
+      transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* before.png 通用样式 */
+    #centerMainImg[src$="before.png"] {
+      width: 250px !important;
+      height: auto !important;
+    }
+    .center-img-wrapper:has(#centerMainImg[src$="before.png"]) {
+      width: 250px !important;
+      top: 50% !important;
+      left: 45% !important;
+      transform: translate(-50%, -50%) !important;
+    }
+
+    /* after.png 通用样式 */
+    #centerMainImg[src$="after.png"] {
+      width: 250px !important;
+      height: auto !important;
+    }
+    .center-img-wrapper:has(#centerMainImg[src$="after.png"]) {
+      width: 250px !important;
+      top: 50% !important;
+      left: 45% !important;
+      transform: translate(-50%, -50%) !important;
+    }
+
+    .shouzhi-img-wrapper {
+      position: absolute;
+      top: 49%;
+      left: 13%;
+      width: 130px;
+      height: auto;
+      z-index: 13;
+      transition: opacity 0.3s ease;
+    }
+
+    .bianmuban-img-wrapper {
+      position: absolute;
+      top: 30%;
+      left: 75%;
+      width: 330px;
+      height: auto;
+      z-index: 11;
+      transform: translateX(-50%);
+      transition: opacity 0.3s ease;
+    }
+
+    .cuorong-img-wrapper {
+      position: absolute;
+      top: 38%;
+      left: 8%;
+      width: 70px;
+      height: auto;
+      z-index: 11;
+      transition: opacity 0.3s ease;
+    }
+
+    .additional-img {
+      width: 100%;
+      height: auto;
+    }
+
+    /* 圆盘（层级20，高于视频18） */
+    .result-yuanpan-img {
+      position: absolute;
+      bottom: -40%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 108%;
+      height: 108%;
+      background: url("yuanpan.png") no-repeat center bottom;
+      background-size: contain;
+      z-index: 21;
+      overflow: hidden;
+    }
+
+    .result-tool-wrapper {
+      position: absolute;
+      bottom: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      text-align: center;
+      z-index: 30;
+    }
+
+    .result-tool-container {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 30;
+      transform-origin: bottom center;
+    }
+
+    .cuosiban-container {
+      transform: rotate(0deg) translate(-20px, 15px);
+      margin-right: 5%;
+      --rotate: -0deg;
+      transition: transform 0.5s ease-out;
+    }
+    
+    .xiurongjian-container {
+      transform: rotate(0deg) translate(0, 0px);
+      margin: 0 3%;
+      --rotate: 0deg;
+    }
+    
+    .zhibanjia-container {
+      transform: rotate(0deg) translate(15px, -8px);
+      margin-left: 5%;
+      --rotate: 0deg;
+    }
+    
+    .result-tool-img {
+      cursor: grab;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    
+    .result-tool-img:active {
+      opacity: 0.7 !important;
+      transform: scale(0.98);
+      cursor: grabbing;
+    }
+
+    .cuosiban-script {
+      width: 70px;
+      height: auto;
+      margin-bottom: 8px;
+      position: relative;
+      left: -50px;
+      top: 150px;
+      transform: rotate(calc(var(--rotate) * -1));
+    }
+    
+    .cuosiban-img {
+      width: 100px;
+      height: auto;
+      position: relative;
+      left: 20px;
+      top: 25px;
+      transform: rotate(calc(var(--rotate) * -1));
+    }
+
+    .xiurongjian-script {
+      width: 40px;
+      height: auto;
+      margin-bottom: 5px;
+      position: relative;
+      left: -50px;
+      top: 55px;
+      transform: rotate(calc(var(--rotate) * -1));
+    }
+    
+    .xiurongjian-img {
+      width: 70px;
+      height: auto;
+      position: relative;
+      left: 20px;
+      top: -30px;
+      transform: rotate(calc(var(--rotate) * -1));
+    }
+
+    .zhibanjia-script {
+      width: 45px;
+      height: auto;
+      margin-bottom: 10px;
+      position: relative;
+      left: -25px;
+      top: 90px;
+      transform: rotate(calc(var(--rotate) * -1));
+    }
+    
+    .zhibanjia-img {
+      width: 140px;
+      height: auto;
+      position: relative;
+      left: 30px;
+      top: 40px;
+      transform: rotate(calc(var(--rotate) * -1));
+    }
+
+    .result-flower-fairy-img {
+      position: absolute;
+      bottom: 0.8%;
+      left: 2%;
+      width: 240px;
+      height: auto;
+      z-index: 25;
+    }
+
+    .bianmuban-cuosiban {
+      position: absolute;
+      width: 150px;
+      height: auto;
+      cursor: grab;
+      z-index: 40;
+      transition: top 0.1s ease, left 0.1s ease, opacity 0.3s ease;
+      user-select: none;
+      pointer-events: auto;
+    }
+    
+    .bianmuban-cuosiban:active {
+      cursor: grabbing;
+    }
+
+    .bianmuban-drop-area {
+      position: absolute;
+      top: 32%;
+      left: 75%;
+      width: 260px;
+      height: 300px;
+      transform: translateX(-50%);
+      z-index: 35;
+      cursor: pointer;
+    }
+
+    /* ========== 视频容器核心样式 ========== */
+    .video-container {
+      position: absolute;
+      z-index: 15;
+      border-radius: 10px;
+      overflow: hidden;
+      display: none; /* 默认隐藏 */
+      opacity: 0;
+      transition: opacity 0.3s linear;
+    }
+    
+    /* 播放时强制显示 */
+    .video-container.playing {
+      display: block !important;
+      opacity: 1 !important;
+    }
+    
+    .video-player {
+      width: 100%;         
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    /* ========== 打尖视频位置大小 ========== */
+    #zfzVideo {
+      top: 50.5%; 
+      left: 50%; 
+      width: 640px; 
+      height: auto; 
+      transform: translate(-50%, -50%);
+    }
+    
+    #hfhVideo {
+      top: 50.5%;
+      left: 50%;
+      width: 640px;
+      height: auto;
+      transform: translate(-50%, -50%);
+    }
+    
+    #zhzVideo {
+      top: 50.5%;
+      left: 50%;
+      width: 640px;
+      height: auto;
+      transform: translate(-50%, -50%);
+    }
+    
+    #fhfVideo {
+      top: 50.3%;
+      left: 50.1%;
+      width: 577px;
+      height: auto;
+      transform: translate(-50%, -50%);
+    }
+    
+    #hzhVideo {
+      top: 50.5%;
+      left: 50%;
+      width: 640px;
+      height: auto;
+      transform: translate(-50%, -50%);
+    }
+    
+    #fzfVideo {
+      top: 50.5%;
+      left: 50%;
+      width: 640px;
+      height: auto;
+      transform: translate(-50%, -50%);
+    }
+
+
+    /* ========== 下一步按钮统一样式 ========== */
+    .next-step-img,
+    .next-step-chuanhua,
+    .next-step-tangrong {
+      position: absolute;
+      bottom: 260px;  /* 固定在背景上的位置 */
+      right: 30px;
+      width: 130px;
+      height: auto;
+      z-index: 1000;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+    
+    .next-step-img.show,
+    .next-step-chuanhua.show,
+    .next-step-tangrong.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    
+    .next-step-img:hover,
+    .next-step-chuanhua:hover,
+    .next-step-tangrong:hover {
+      transform: translateY(0) scale(1.05);
+    }
+    
+    .next-step-img:active,
+    .next-step-chuanhua:active,
+    .next-step-tangrong:active {
+      transform: translateY(0) scale(0.95);
+    }
+
+    /* ========== 移除旧的样式定义 ========== */
+
+    /* 打尖拖放区域 */
+    .dajian-center-drop-area {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      height: 300px;
+      z-index: 14;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* ========== 传花视频容器（旧版，保留但不使用） ========== */
+    .chuanhua-video-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 9999;
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .chuanhua-video-player {
+      width: 640px;
+      height: auto;
+      display: block;
+      /* 移除所有控制条和样式 */
+      outline: none;
+      border: none;
+      background: none;
+    }
+    
+    /* 返回按钮 */
+    .back-button {
+      position: absolute;
+      top: 30px;
+      left: 30px;
+      width: 80px;
+      height: auto;
+      z-index: 2002;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    
+    .back-button.show {
+      opacity: 1;
+    }
+    
+    .back-button:hover {
+      transform: scale(1.05);
+    }
+    
+    .back-button:active {
+      transform: scale(0.95);
+    }
+
+    /* ========== 新增：烫绒页面核心样式 ========== */
+    /* 烫绒图片容器（层级在背景上方，圆盘下方） */
+    .tangrong-img-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 640px;
+      height: auto;
+      max-width: 100%;
+      z-index: 19; /* 背景(z-index:1) < 烫绒图(19) < 圆盘(20) */
+      display: none; /* 默认隐藏 */
+      pointer-events: none;
+    }
+
+    .tangrong-img-container.active {
+      display: block;
+    }
+
+    .tangrong-main-img {
+      width: 100%;
+      height: auto;
+    }
+
+    /* ========== 新增：直板夹图片样式 ========== */
+    .jiaban-img {
+      position: absolute;
+      width: 450px;
+      height: auto;
+      cursor: grab;
+      z-index: 45;
+      transition: top 0.1s ease, left 0.1s ease, opacity 0.3s ease;
+      user-select: none;
+      pointer-events: auto;
+    }
+    
+    .jiaban-img:active {
+      cursor: grabbing;
+    }
+
+    /* ========== 新增：直板夹滑动区域 ========== */
+    .jiaban-slide-area {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      height: 300px;
+      z-index: 44;
+      cursor: pointer;
+      display: none;
+    }
+    
+    .jiaban-slide-area.active {
+      display: block;
+    }
+
+    /* ========== 新增：烫花效果图片容器 ========== */
+    .tanghua-img-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 640px;
+      height: auto;
+      z-index: 20;
+      display: none;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .tanghua-img-container.active {
+      display: block;
+      opacity: 1;
+    }
+
+    .tanghua-main-img {
+      width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <!-- 结果页透明层 + 手指 -->
+    <div class="result-cover-touming" id="resultCoverTouming">
+        <img src="zi3.png" alt="提示文字2" class="zi3-image" id="zi3Image">
+    </div>
+    <div class="result-finger" id="resultFinger"></div>
+    
+    <!-- 结果页下一步按钮 -->
+    <div class="result-next-btn" id="resultNextBtn"></div>
+    
+    <div class="result-page" id="resultPage">
+      <div class="result-bg-container" id="bgContainer">
+        <!-- ========== 修改：音乐图标改为img标签 ========== -->
+        <img src="music1.png" alt="音乐图标" id="music-icon">
+        
+        <!-- ========== 核心修改1：移除loop属性，添加ended事件监听 ========== -->
+        <video class="chuanhua-bg-video" id="chuanhuaBgVideo" preload="auto" playsinline webkit-playsinline muted>
+          <source src="" type="video/mp4">
+        </video>
+
+        <!-- 中心主图 -->
+        <div class="center-img-wrapper">
+          <img src="" alt="中心展示图" id="centerMainImg">
+        </div>
+
+        <!-- 手指图片 -->
+        <div class="shouzhi-img-wrapper" id="shouzhiWrapper">
+          <img src="shouzhi.png" alt="手指" class="additional-img" id="shouzhiImg">
+        </div>
+
+        <!-- 编目板图片 -->
+        <div class="bianmuban-img-wrapper" id="bianmubanWrapper">
+          <img src="bianmuban.png" alt="编目板" class="additional-img" id="bianmubanImg">
+        </div>
+
+        <!-- 编目板拖放区域 -->
+        <div class="bianmuban-drop-area" id="bianmubanDropArea"></div>
+
+        <!-- 搓绒图片 -->
+        <div class="cuorong-img-wrapper" id="cuorongWrapper">
+          <img src="cuorong.png" alt="搓绒" class="additional-img" id="cuorongImg">
+        </div>
+
+        <!-- 打尖视频容器 -->
+        <div class="video-container" id="zfzVideo">
+          <video class="video-player" preload="auto" playsinline webkit-playsinline>
+            <source src="zfzxiujian.mp4" type="video/mp4">
+          </video>
+        </div>
+        
+        <div class="video-container" id="hfhVideo">
+          <video class="video-player" preload="auto" playsinline webkit-playsinline>
+            <source src="hfhxiujian.mp4" type="video/mp4">
+          </video>
+        </div>
+        
+        <div class="video-container" id="zhzVideo">
+          <video class="video-player" preload="auto" playsinline webkit-playsinline>
+            <source src="zhzxiujian.mp4" type="video/mp4">
+          </video>
+        </div>
+        
+        <div class="video-container" id="fhfVideo">
+          <video class="video-player" preload="auto" playsinline webkit-playsinline>
+            <source src="fhfxiujian.mp4" type="video/mp4">
+          </video>
+        </div>
+        
+        <div class="video-container" id="hzhVideo">
+          <video class="video-player" preload="auto" playsinline webkit-playsinline>
+            <source src="hzhxiujian.mp4" type="video/mp4">
+          </video>
+        </div>
+        
+        <div class="video-container" id="fzfVideo">
+          <video class="video-player" preload="auto" playsinline webkit-playsinline>
+            <source src="fzfxiujian.mp4" type="video/mp4">
+          </video>
+        </div>
+
+        <!-- 打尖拖放区域 -->
+        <div class="dajian-center-drop-area" id="dajianCenterDropArea"></div>
+
+        <!-- 花精灵 -->
+        <img src="flower-fairy.png" alt="花精灵" class="result-flower-fairy-img">
+
+        <!-- 圆盘背景（层级20，高于视频18） -->
+        <div class="result-yuanpan-img"></div>
+
+        <!-- 工具区域 -->
+        <div class="result-tool-wrapper">
+          <!-- 搓丝板 -->
+          <div class="result-tool-container cuosiban-container" id="cuosibanContainer">
+            <img src="cuosibanzi.png" alt="搓丝板文字" class="result-tool-script cuosiban-script">
+            <img src="cuosiban.png" alt="搓丝板" class="result-tool-img cuosiban-img" id="cuosibanImg" draggable="true">
+          </div>
+          <!-- 修绒剪 -->
+          <div class="result-tool-container xiurongjian-container" id="xiurongjianContainer">
+            <img src="xiurongjianzi.png" alt="修绒剪文字" class="result-tool-script xiurongjian-script">
+            <img src="xiurongjian.png" alt="修绒剪" class="result-tool-img xiurongjian-img" id="xiurongjianImg" draggable="true">
+          </div>
+          <!-- 制瓣夹 -->
+          <div class="result-tool-container zhibanjia-container" id="zhibanjiaContainer">
+            <img src="zhibanjiazi.png" alt="制瓣夹文字" class="result-tool-script zhibanjia-script">
+            <img src="zhibanjia.png" alt="制瓣夹" class="result-tool-img zhibanjia-img" id="zhibanjiaImg" draggable="true">
+          </div>
+        </div>
+        
+        <!-- 返回按钮 -->
+        <img class="back-button" id="backButton" src="fanhui.png" alt="返回" title="返回打尖页面">
+
+        <!-- ========== 新增：烫绒图片容器 ========== -->
+        <div class="tangrong-img-container" id="tangrongImgContainer">
+          <img src="" alt="烫绒图片" class="tangrong-main-img" id="tangrongMainImg">
+        </div>
+
+        <!-- ========== 新增：烫花效果图片容器 ========== -->
+        <div class="tanghua-img-container" id="tanghuaImgContainer">
+          <img src="" alt="烫花效果" class="tanghua-main-img" id="tanghuaMainImg">
+        </div>
+
+        <!-- ========== 新增：直板夹滑动区域 ========== -->
+        <div class="jiaban-slide-area" id="jiabanSlideArea"></div>
+
+        <!-- ========== 所有下一步按钮现在放在背景容器内 ========== -->
+        <!-- 搓绒→打尖 下一步 -->
+        <img class="next-step-img" id="nextStepImg" src="xiayibu.png" alt="下一步" title="点击进入打尖阶段">
+        
+        <!-- 打尖→传花 下一步 -->
+        <img class="next-step-chuanhua" id="nextStepChuanhuaImg" src="xiayibu.png" alt="下一步" title="点击进入传花阶段">
+
+        <!-- ========== 传花→烫绒 下一步按钮 ========== -->
+        <img class="next-step-tangrong" id="nextStepTangrongImg" src="xiayibu.png" alt="下一步" title="点击进入烫绒阶段">
+      </div>
+    </div>
+  </div>
+
+  <!-- 传花视频容器（旧版，保留但不使用） -->
+  <div class="chuanhua-video-container" id="chuanhuaVideoContainer">
+    <video id="chuanhuaMainVideo" class="chuanhua-video-player" playsinline webkit-playsinline loop="false"></video>
+  </div>
+
+  <script>
+    // ========== 新增：音乐控制逻辑 ==========
+    // 1. 创建音频对象（复用缓存）
+    let audio = new Audio('music.mp3');
+    audio.loop = true;
+    audio.volume = 0.8;
+    
+    // 读取前一个页面传递的状态（无则默认暂停）
+    let audioState = JSON.parse(localStorage.getItem('audioState') || '{"isPlaying":false,"icon":"music1.png","currentTime":0}');
+    
+    // 2. DOM加载完成立即续播
+    document.addEventListener('DOMContentLoaded', function() {
+      // 恢复从前一个页面带来的进度
+      if (audioState.currentTime) {
+        audio.currentTime = audioState.currentTime;
+      }
+      // 自动续播（减少停顿）
+      if (audioState.isPlaying) {
+        setTimeout(() => {
+          audio.play().catch(err => {
+            // 浏览器禁止自动播放时，点击后直接切换
+            console.log('需点击图标播放音乐');
+          });
+        }, 0);
+      }
+      // 同步图标（和前一个页面保持一致）
+      const musicIcon = document.getElementById('music-icon');
+      if (musicIcon) {
+        musicIcon.src = audioState.icon;
+        musicIcon.style.animation = 'fadeIn 2s ease forwards';
+        musicIcon.style.animationDelay = '1s';
+      }
+    });
+
+    // 3. 点击一次即切换图标+控制音乐
+    const musicIcon = document.getElementById('music-icon');
+    if (musicIcon) {
+      musicIcon.addEventListener('click', function(e) {
+        e.stopPropagation();
+        
+        if (audio.paused) {
+          // 暂停状态 → 播放 + 切换为music.png
+          audio.play();
+          this.src = 'music.png';
+          audioState.isPlaying = true;
+          console.log('播放音乐，图标切换为music.png，进度：', audio.currentTime.toFixed(2), '秒');
+        } else {
+          // 播放状态 → 暂停 + 切换为music1.png
+          audio.pause();
+          this.src = 'music1.png';
+          audioState.isPlaying = false;
+          console.log('暂停音乐，图标切换为music1.png，进度：', audio.currentTime.toFixed(2), '秒');
+        }
+        
+        // 保存最新状态（供后续跳转/返回使用）
+        audioState.currentTime = audio.currentTime;
+        audioState.icon = this.src;
+        localStorage.setItem('audioState', JSON.stringify(audioState));
+      });
+    }
+
+    // ========== 传花视频尺寸/位置映射表（新增） ==========
+    const chuanhuaVideoConfig = {
+      "zfz": { width: "640px", height: "auto", top: "47.7%", left: "50.25%", transform: "translate(-50%, -50%)", objectFit: "contain" },
+      "hfh": { width: "640px", height: "auto", top: "50.8%", left: "50%", transform: "translate(-50%, -50%)", objectFit: "contain" },
+      "zhz": { width: "640px", height: "auto", top: "39.55%", left: "50%", transform: "translate(-50%, -50%)", objectFit: "contain" },
+      "fhf": { width: "640px", height: "auto", top: "53.1%", left: "50%", transform: "translate(-50%, -50%)", objectFit: "contain" },
+      "hzh": { width: "640px", height: "auto", top: "51%", left: "50%", transform: "translate(-50%, -50%)", objectFit: "contain" },
+      "fzf": { width: "582px", height: "auto", top: "50.4%", left: "50%", transform: "translate(-50%, -50%)", objectFit: "contain" }
+    };
+
+    // ========== 新增：烫绒图片映射表 ==========
+    const tangrongImageMapping = {
+      "zfz": "zfz.jpg",
+      "hfh": "hfh.jpg",
+      "zhz": "zhz.jpg",
+      "fhf": "fhf.jpg",
+      "hzh": "hzh.jpg",
+      "fzf": "fzf-t.png"
+    };
+
+    // ========== 新增：烫花效果图片映射表 ==========
+    const tanghuaImageMapping = {
+      "zfz": "zfz1.jpg",
+      "hfh": "hfh1.jpg", 
+      "zhz": "zhz1.jpg",
+      "fhf": "fhf1.jpg",
+      "hzh": "hzh1.jpg",
+      "fzf": "fzf1.jpg"
+    };
+
+    // 辅助函数：从图片名提取花型前缀（新增）
+    function getFlowerTypeFromImage(imageSrc) {
+      const prefixes = ["zfz", "hfh", "zhz", "fhf", "hzh", "fzf"];
+      for (const prefix of prefixes) {
+        if (imageSrc.includes(prefix)) return prefix;
+      }
+      return "zfz"; // 默认花型
+    }
+
+    // ========== 初始化元素 ==========
+    const resultCoverTouming = document.getElementById('resultCoverTouming');
+    const resultFinger = document.getElementById('resultFinger');
+    const resultNextBtn = document.getElementById('resultNextBtn');
+    
+    // 新增：传花背景视频元素
+    const chuanhuaBgVideo = document.getElementById('chuanhuaBgVideo');
+    
+    // 新增：烫绒相关元素
+    const nextStepTangrongImg = document.getElementById('nextStepTangrongImg');
+    const tangrongImgContainer = document.getElementById('tangrongImgContainer');
+    const tangrongMainImg = document.getElementById('tangrongMainImg');
+    
+    // 新增：烫花效果相关元素
+    const tanghuaImgContainer = document.getElementById('tanghuaImgContainer');
+    const tanghuaMainImg = document.getElementById('tanghuaMainImg');
+    
+    // 新增：直板夹滑动区域
+    const jiabanSlideArea = document.getElementById('jiabanSlideArea');
+    
+    // 状态变量
+    let isResultCoverHidden = false;
+    let isCuorongStarted = false;
+    let currentStep = 0;
+    let tangrongModeActive = false; // 新增：烫绒模式状态
+    let jiabanOnCenter = null; // 新增：中心直板夹元素
+    let jiabanSlideCount = 0; // 新增：直板夹滑动次数
+    const jiabanSlideThreshold = 1; // 新增：滑动阈值
+
+    // ========== 显示透明层 + 手指 ==========
+    function showResultCover() {
+      console.log('🔼 显示透明层和手指');
+      
+      // 强制显示透明层
+      resultCoverTouming.style.display = 'block';
+      resultCoverTouming.style.visibility = 'visible';
+      resultCoverTouming.style.opacity = '1';
+      
+      // 强制显示手指
+      resultFinger.style.display = 'block';
+      resultFinger.style.opacity = '1';
+      resultFinger.style.zIndex = '9999';
+      resultFinger.style.animation = 'fingerMoveInPage 2.5s ease-in-out infinite';
+      
+      // 加载zi3图片
+      const zi3Image = document.getElementById('zi3Image');
+      if (zi3Image) {
+        zi3Image.src = zi3Image.src || "zi3.png";
+        zi3Image.onerror = function() {
+          console.error('❌ zi3.png加载失败');
+          zi3Image.style.backgroundColor = 'red';
+          zi3Image.innerText = '提示文字';
+        };
+        zi3Image.onload = function() {
+          zi3Image.style.display = 'block';
+          zi3Image.style.opacity = '1';
+        };
+      }
+      
+      isResultCoverHidden = false;
+      isCuorongStarted = false;
+    }
+
+    // ========== 隐藏透明层 开始搓绒页面 ==========
+    function hideResultCoverAndStartCuorong() {
+      if (isResultCoverHidden || isCuorongStarted) return;
+      
+      console.log('🔽 隐藏透明层，启动搓绒页面');
+      
+      // 停止手指动画
+      resultFinger.style.animation = 'none';
+      resultFinger.style.display = 'none';
+      resultFinger.style.opacity = '0';
+      
+      // 淡出透明层
+      resultCoverTouming.style.transition = 'opacity 0.3s ease';
+      resultCoverTouming.style.opacity = '0';
+      
+      const zi3Image = document.getElementById('zi3Image');
+      if (zi3Image) {
+        zi3Image.style.transition = 'opacity 0.3s ease';
+        zi3Image.style.opacity = '0';
+      }
+      
+      // 完全隐藏
+      setTimeout(() => {
+        resultCoverTouming.classList.add('hidden-all');
+        if (zi3Image) zi3Image.classList.add('hidden-all');
+        resultFinger.classList.add('hidden-all');
+        
+        isResultCoverHidden = true;
+        isCuorongStarted = true;
+        startCuorongPage();
+      }, 300);
+    }
+
+    // ========== 启动搓绒页面 ==========
+    function startCuorongPage() {
+      console.log('🚀 启动搓绒页面');
+      
+      // 显示主页面
+      document.getElementById('resultPage').style.display = 'block';
+      
+      // 初始化工具拖拽
+      initializeToolsDrag();
+    }
+
+    // ========== 初始化工具拖拽 ==========
+    function initializeToolsDrag() {
+      const tools = document.querySelectorAll('.result-tool-img');
+      tools.forEach(tool => {
+        tool.style.pointerEvents = 'auto';
+        tool.style.cursor = 'grab';
+      });
+      console.log('🛠️ 工具拖拽初始化完成');
+    }
+
+    // ========== 点击/触摸隐藏透明层 ==========
+    document.addEventListener('click', (e) => {
+      if (!isResultCoverHidden && !isCuorongStarted) {
+        hideResultCoverAndStartCuorong();
+      }
+    });
+
+    document.addEventListener('touchstart', (e) => {
+      if (!isResultCoverHidden && !isCuorongStarted) {
+        hideResultCoverAndStartCuorong();
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+       // ========== 从上一个页面获取图片信息 ==========
+       function getPreviousFlowerImage() {
+           try {
+               // 从URL参数获取颜色信息
+               const urlParams = new URLSearchParams(window.location.search);
+               let midColor = urlParams.get('mid');
+               let sideColor = urlParams.get('side');
+               
+               console.log('🔍 从URL参数读取: mid=', midColor, 'side=', sideColor);
+               
+               // 如果URL参数不完整，尝试从localStorage获取
+               if (!midColor || !sideColor) {
+                   console.log('🔍 URL参数不完整，尝试从localStorage读取');
+                   midColor = localStorage.getItem('midColor');
+                   sideColor = localStorage.getItem('sideColor');
+                   console.log('🔍 从localStorage读取: mid=', midColor, 'side=', sideColor);
+               }
+               
+               // 如果还是没有，尝试从之前保存的图片路径解析
+               if (!midColor || !sideColor) {
+                   const savedImage = localStorage.getItem('previousFlowerImage');
+                   if (savedImage) {
+                       console.log('🔍 从图片路径解析:', savedImage);
+                       // 从图片文件名解析颜色
+                       if (savedImage.includes("p-pu-p")) {
+                           midColor = "pink";
+                           sideColor = "purple";
+                       } else if (savedImage.includes("p-y-p")) {
+                           midColor = "pink";
+                           sideColor = "yellow";
+                       } else if (savedImage.includes("pu-y-pu")) {
+                           midColor = "purple";
+                           sideColor = "yellow";
+                       } else if (savedImage.includes("pu-p-pu")) {
+                           midColor = "purple";
+                           sideColor = "pink";
+                       } else if (savedImage.includes("y-p-y")) {
+                           midColor = "yellow";
+                           sideColor = "pink";
+                       } else if (savedImage.includes("y-pu-y")) {
+                           midColor = "yellow";
+                           sideColor = "purple";
+                       }
+                   }
+               }
+               
+               console.log('✅ 最终颜色组合: 中心=', midColor, '边缘=', sideColor);
+               
+               // 根据颜色组合确定花型
+               let mappedImage = "zfz.png"; // 默认
+               
+               // 根据颜色映射到对应的花型（按照你的要求）
+               if (midColor === 'pink' && sideColor === 'purple') {
+                   mappedImage = "zfz.png";
+               } else if (midColor === 'pink' && sideColor === 'yellow') {
+                   mappedImage = "hfh.png";
+               } else if (midColor === 'yellow' && sideColor === 'purple') {
+                   mappedImage = "zhz.png";
+               } else if (midColor === 'yellow' && sideColor === 'pink') {
+                   mappedImage = "fhf.png";
+               } else if (midColor === 'purple' && sideColor === 'pink') {
+                   mappedImage = "fzf.png";
+               } else if (midColor === 'purple' && sideColor === 'yellow') {
+                   mappedImage = "hzh.png";
+               }
+               
+               console.log('🎯 映射后的图片:', mappedImage);
+               return mappedImage;
+               
+           } catch (error) {
+               console.error('❌ 读取图片失败:', error);
+               return "zfz.png"; // 默认
+           }
+       }
+   
+       // ========== 初始化图片配置 ==========
+       function initializeImageConfig() {
+           const initialImage = getPreviousFlowerImage();
+           
+           // 初始化当前图片信息
+           currentImageInfo = {
+               initial: initialImage,
+               afterRub: "",
+               final: ""
+           };
+           
+           // 设置 afterRub 和 final
+           const prefix = currentImageInfo.initial.split('.')[0];
+           currentImageInfo.afterRub = `${prefix}1.png`;
+           currentImageInfo.final = `${prefix}after.png`;
+           
+           currentDisplayedImage = currentImageInfo.initial;
+           
+           // 保存到本地存储
+           try {
+               localStorage.setItem('currentFlowerImage', JSON.stringify(currentImageInfo));
+               console.log('💾 保存当前图片配置:', currentImageInfo);
+           } catch (e) {
+               console.warn('⚠️ 保存配置失败:', e);
+           }
+       }
+   
+      document.addEventListener('DOMContentLoaded', () => {
+        console.log('📄 DOM加载完成');
+        
+        // 先初始化图片配置
+        initializeImageConfig();
+        
+        // 再设置中心图片
+        const centerMainImg = document.getElementById('centerMainImg');
+        if (centerMainImg && currentImageInfo) {
+          centerMainImg.src = currentImageInfo.initial;
+          currentDisplayedImage = currentImageInfo.initial;
+          console.log('✅ 设置中心图片:', currentImageInfo.initial);
+        }
+        
+        // 检查资源路径
+        const checkResource = (src, name) => {
+          const img = new Image();
+          img.src = src;
+          img.onerror = () => console.error(`❌ ${name}加载失败: ${src}`);
+          img.onload = () => console.log(`✅ ${name}加载成功`);
+        };
+        
+        checkResource('finger.png', '手指图片');
+        checkResource('zi3.png', '提示文字图片');
+        checkResource('touming.png', '透明层图片');
+        checkResource('jiaban.png', '直板夹图片');
+        checkResource('music.png', '音乐图标');
+        checkResource('music1.png', '音乐图标激活状态');
+        
+        // 显示透明层
+        showResultCover();
+      });
+	
+    // 打尖视频映射
+    const videoMapping = {
+      "zfz.png": "zfzVideo",
+      "zfz1.png": "zfzVideo",
+      "zfzafter.png": "zfzVideo",
+      "zfzbefore.png": "zfzVideo",
+      "hfh.png": "hfhVideo",
+      "hfh1.png": "hfhVideo",
+      "hfhafter.png": "hfhVideo",
+      "hfhbefore.png": "hfhVideo",
+      "zhz.png": "zhzVideo",
+      "zhz1.png": "zhzVideo",
+      "zhzafter.png": "zhzVideo",
+      "zhzbefore.png": "zhzVideo",
+      "fhf.png": "fhfVideo",
+      "fhf1.png": "fhfVideo",
+      "fhfafter.png": "fhfVideo",
+      "fhfbefore.png": "fhfVideo",
+      "hzh.png": "hzhVideo",
+      "hzh1.png": "hzhVideo",
+      "hzhafter.png": "hzhVideo",
+      "hzhbefore.png": "hzhVideo",
+      "fzf.png": "fzfVideo",
+      "fzf1.png": "fzfVideo",
+      "fzfafter.png": "fzfVideo",
+      "fzfbefore.png": "fzfVideo"
+    };
+
+    // 传花视频文件映射
+    const chuanhuaVideoSrcMapping = {
+      "zfz.png": "zfz-chuanhua.mp4",
+      "zfz1.png": "zfz-chuanhua.mp4",
+      "zfzafter.png": "zfz-chuanhua.mp4",
+      "zfzbefore.png": "zfz-chuanhua.mp4",
+      "hfh.png": "hfh-chuanhua.mp4",
+      "hfh1.png": "hfh-chuanhua.mp4",
+      "hfhafter.png": "hfh-chuanhua.mp4",
+      "hfhbefore.png": "hfh-chuanhua.mp4",
+      "zhz.png": "zhz-chuanhua.mp4",
+      "zhz1.png": "zhz-chuanhua.mp4",
+      "zhzafter.png": "zhz-chuanhua.mp4",
+      "zhzbefore.png": "zhz-chuanhua.mp4",
+      "fhf.png": "fhf-chuanhua.mp4",
+      "fhf1.png": "fhf-chuanhua.mp4",
+      "fhfafter.png": "fhf-chuanhua.mp4",
+      "fhfbefore.png": "fhf-chuanhua.mp4",
+      "hzh.png": "hzh-chuanhua.mp4",
+      "hzh1.png": "hzh-chuanhua.mp4",
+      "hzhafter.png": "hzh-chuanhua.mp4",
+      "hzhbefore.png": "hzh-chuanhua.mp4",
+      "fzf.png": "fzf-chuanhua.mp4",
+      "fzf1.png": "fzf-chuanhua.mp4",
+      "fzfafter.png": "fzf-chuanhua.mp4",
+      "fzfbefore.png": "fzf-chuanhua.mp4"
+    };
+
+    // before图片映射
+    const beforeImageMapping = {
+      "zfz.png": "zfzbefore.png",
+      "zfz1.png": "zfzbefore.png",
+      "zfzafter.png": "zfzbefore.png",
+      "hfh.png": "hfhbefore.png",
+      "hfh1.png": "hfhbefore.png",
+      "hfhafter.png": "hfhbefore.png",
+      "zhz.png": "zhzbefore.png",
+      "zhz1.png": "zhzbefore.png",
+      "zhzafter.png": "zhzbefore.png",
+      "fhf.png": "fhfbefore.png",
+      "fhf1.png": "fhfbefore.png",
+      "fhfafter.png": "fhfbefore.png",
+      "hzh.png": "hzhbefore.png",
+      "hzh1.png": "hzhbefore.png",
+      "hzhafter.png": "hzhbefore.png",
+      "fzf.png": "fzfbefore.png",
+      "fzf1.png": "fzfbefore.png",
+      "fzfafter.png": "fzfbefore.png"
+    };
+
+    // 打尖图片映射
+    const dajianImageMapping = {
+      "zfz.png": "zfzafter.png",
+      "zfz1.png": "zfzafter.png",
+      "zfzafter.png": "zfzafter.png",
+      "hfh.png": "hfhafter.png",
+      "hfh1.png": "hfhafter.png",
+      "hfhafter.png": "hfhafter.png",
+      "zhz.png": "zhzafter.png",
+      "zhz1.png": "zhzafter.png",
+      "zhzafter.png": "zhzafter.png",
+      "fhf.png": "fhfafter.png",
+      "fhf1.png": "fhfafter.png",
+      "fhfafter.png": "fhfafter.png",
+      "hzh.png": "hzhafter.png",
+      "hzh1.png": "hzhafter.png",
+      "hzhafter.png": "hzhafter.png",
+      "fzf.png": "fzfafter.png",
+      "fzf1.png": "fzfafter.png",
+      "fzfafter.png": "fzfafter.png"
+    };
+
+    // 从本地存储加载配置
+    try {
+      const savedImageInfo = localStorage.getItem('currentFlowerImage');
+      if (savedImageInfo) {
+        currentImageInfo = JSON.parse(savedImageInfo);
+      }
+    } catch (e) {
+      console.warn('⚠️ 加载本地配置失败:', e);
+    }
+
+    // ========== 获取元素 ==========
+    const toolContainers = document.querySelectorAll('.result-tool-container');
+    const originalTransforms = {};
+    toolContainers.forEach(container => {
+      originalTransforms[container.id] = container.style.transform || getComputedStyle(container).transform;
+    });
+
+    const bianmubanDropArea = document.getElementById('bianmubanDropArea');
+    const bgContainer = document.getElementById('bgContainer');
+    const centerMainImg = document.getElementById('centerMainImg');
+    const centerWrapper = document.querySelector('.center-img-wrapper');
+    const shouzhiWrapper = document.getElementById('shouzhiWrapper');
+    const bianmubanWrapper = document.getElementById('bianmubanWrapper');
+    const cuorongImg = document.getElementById('cuorongImg');
+    const xiurongjianImg = document.getElementById('xiurongjianImg');
+    const dajianCenterDropArea = document.getElementById('dajianCenterDropArea');
+    const nextStepImg = document.getElementById('nextStepImg');
+    const nextStepChuanhuaImg = document.getElementById('nextStepChuanhuaImg');
+    const backButton = document.getElementById('backButton');
+    const zhibanjiaImg = document.getElementById('zhibanjiaImg'); // 新增：获取直板夹元素
+    
+    // 传花视频相关元素（旧版，保留）
+    const chuanhuaVideoContainer = document.getElementById('chuanhuaVideoContainer');
+    const chuanhuaMainVideo = document.getElementById('chuanhuaMainVideo');
+
+    // ========== 状态变量 ==========
+    let currentDisplayedImage = currentImageInfo.initial || "zfz.png";
+    let dajianModeActive = false;
+    let dajianVideoPlaying = false;
+    let currentVideoContainer = null;
+    let bianmubanCuosiban = null;
+    let cuosibanSlideCount = 0;
+    const slideThreshold = 1;
+    let imageChanged = false;
+    let secondStageActive = false;
+    let xiurongjianClicked = false;
+    let cuorongStageCompleted = false;
+    let chuanhuaModeActive = false;
+    let chuanhuaVideoPlaying = false;
+
+    // 设置初始图片
+    centerMainImg.src = currentImageInfo.initial;
+    currentDisplayedImage = currentImageInfo.initial;
+
+    // ========== 新增：直板夹拖拽逻辑 - 简单版本（模仿搓丝板） ==========
+    zhibanjiaImg.addEventListener('dragstart', function(e) {
+      const toolType = e.target.id;
+      e.dataTransfer.setData('toolType', toolType);
+      e.dataTransfer.setData('text/plain', toolType);
+      e.dataTransfer.effectAllowed = 'copy';
+      
+      const dragImage = new Image();
+      dragImage.src = "jiaban.png";
+      e.dataTransfer.setDragImage(dragImage, 75, 20);
+    });
+
+    zhibanjiaImg.addEventListener('dragend', function(e) {
+      const container = e.target.parentElement;
+      container.style.transform = originalTransforms[container.id];
+      
+      // 检查是否拖到中心区域
+      const centerRect = centerWrapper.getBoundingClientRect();
+      const dropX = e.clientX;
+      const dropY = e.clientY;
+      
+      if (dropX >= centerRect.left && dropX <= centerRect.right &&
+          dropY >= centerRect.top && dropY <= centerRect.bottom) {
+        createJiabanOnCenter(e.clientX, e.clientY);
+      }
+    });
+
+    // ========== 新增：创建直板夹到中心 ==========
+    function createJiabanOnCenter(x, y) {
+      console.log('📌 创建直板夹到中心区域');
+      
+      // 移除已有的直板夹
+      if (jiabanOnCenter) {
+        jiabanOnCenter.remove();
+      }
+      
+      // 创建新的直板夹图片
+      jiabanOnCenter = document.createElement('img');
+      jiabanOnCenter.src = "jiaban.png";
+      jiabanOnCenter.alt = "直板夹";
+      jiabanOnCenter.className = 'jiaban-img';
+      jiabanOnCenter.id = 'jiabanOnCenter';
+      
+      // 计算位置（在中心区域）
+      const centerRect = centerWrapper.getBoundingClientRect();
+      const containerRect = bgContainer.getBoundingClientRect();
+      
+      const left = centerRect.left - containerRect.left + (centerRect.width - 150) / 2;
+      const top = centerRect.top - containerRect.top + (centerRect.height - 80) / 2;
+      
+      jiabanOnCenter.style.left = `${left}px`;
+      jiabanOnCenter.style.top = `${top}px`;
+      bgContainer.appendChild(jiabanOnCenter);
+      
+      // 重置滑动计数
+      jiabanSlideCount = 0;
+      
+      // 激活滑动区域
+      jiabanSlideArea.classList.add('active');
+      
+      console.log('✅ 直板夹创建成功，激活滑动区域');
+      
+      // 设置直板夹滑动逻辑
+      setupJiabanSlide();
+    }
+
+    // ========== 新增：设置直板夹滑动逻辑 ==========
+    function setupJiabanSlide() {
+      if (!jiabanOnCenter) return;
+      
+      let isDragging = false;
+      let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+      
+      const slideRect = jiabanSlideArea.getBoundingClientRect();
+      const containerRect = bgContainer.getBoundingClientRect();
+      const minLeft = slideRect.left - containerRect.left + 10;
+      const maxLeft = minLeft + slideRect.width - 160;
+      const minTop = slideRect.top - containerRect.top + 10;
+      const maxTop = minTop + slideRect.height - 80;
+      
+      jiabanOnCenter.addEventListener('mousedown', startDrag);
+      jiabanOnCenter.addEventListener('touchstart', startDragTouch);
+      
+      function startDrag(e) {
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startLeft = parseInt(jiabanOnCenter.style.left) || (minLeft + maxLeft) / 2;
+        startTop = parseInt(jiabanOnCenter.style.top) || (minTop + maxTop) / 2;
+        
+        document.addEventListener('mousemove', doDrag);
+        document.addEventListener('mouseup', stopDrag);
+        e.preventDefault();
+      }
+      
+      function startDragTouch(e) {
+        isDragging = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startLeft = parseInt(jiabanOnCenter.style.left) || (minLeft + maxLeft) / 2;
+        startTop = parseInt(jiabanOnCenter.style.top) || (minTop + maxTop) / 2;
+        
+        document.addEventListener('touchmove', doDragTouch);
+        document.addEventListener('touchend', stopDrag);
+        e.preventDefault();
+      }
+      
+      function doDrag(e) {
+        if (!isDragging) return;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        
+        let newLeft = startLeft + deltaX;
+        let newTop = startTop + deltaY;
+        
+        // 限制在滑动区域内
+        newLeft = Math.max(minLeft, Math.min(newLeft, maxLeft));
+        newTop = Math.max(minTop, Math.min(newTop, maxTop));
+        
+        jiabanOnCenter.style.left = `${newLeft}px`;
+        jiabanOnCenter.style.top = `${newTop}px`;
+      }
+      
+      function doDragTouch(e) {
+        if (!isDragging) return;
+        const deltaX = e.touches[0].clientX - startX;
+        const deltaY = e.touches[0].clientY - startY;
+        
+        let newLeft = startLeft + deltaX;
+        let newTop = startTop + deltaY;
+        
+        newLeft = Math.max(minLeft, Math.min(newLeft, maxLeft));
+        newTop = Math.max(minTop, Math.min(newTop, maxTop));
+        
+        jiabanOnCenter.style.left = `${newLeft}px`;
+        jiabanOnCenter.style.top = `${newTop}px`;
+      }
+      
+      function stopDrag() {
+        isDragging = false;
+        document.removeEventListener('mousemove', doDrag);
+        document.removeEventListener('mouseup', stopDrag);
+        document.removeEventListener('touchmove', doDragTouch);
+        document.removeEventListener('touchend', stopDrag);
+        
+        // 滑动计数
+        jiabanSlideCount++;
+        console.log(`📈 直板夹滑动 ${jiabanSlideCount} 次`);
+        
+        // 达到阈值后显示烫花效果
+        if (jiabanSlideCount >= jiabanSlideThreshold) {
+          showTanghuaEffect();
+        }
+      }
+    }
+
+    // ========== 新增：显示烫花效果 ==========
+    function showTanghuaEffect() {
+      console.log('🔥 显示烫花效果');
+      
+      // 获取当前花型
+      const flowerType = getFlowerTypeFromImage(currentDisplayedImage);
+      const tanghuaImageSrc = tanghuaImageMapping[flowerType];
+      
+      console.log('🌺 当前花型:', flowerType, '图片:', tanghuaImageSrc);
+      
+      if (!tanghuaImageSrc) {
+        console.warn('⚠️ 找不到对应的烫花图片:', flowerType);
+        return;
+      }
+      
+      // 隐藏直板夹
+      if (jiabanOnCenter) {
+        jiabanOnCenter.style.opacity = '0';
+        jiabanOnCenter.style.transition = 'opacity 0.5s ease';
+        
+        setTimeout(() => {
+          if (jiabanOnCenter && jiabanOnCenter.parentNode) {
+            jiabanOnCenter.remove();
+            jiabanOnCenter = null;
+          }
+        }, 500);
+      }
+      
+      // 禁用滑动区域
+      jiabanSlideArea.classList.remove('active');
+      
+      // 设置烫花图片
+      tanghuaMainImg.src = tanghuaImageSrc;
+      
+      // 显示烫花效果
+      setTimeout(() => {
+        tanghuaImgContainer.classList.add('active');
+        console.log(`✅ 显示烫花效果图片：${tanghuaImageSrc}`);
+		// 新增：烫花效果显示后，显示按钮用于跳转
+		  setTimeout(() => {
+		    nextStepTangrongImg.classList.add('show');
+		    console.log('✅ 烫花效果完成，显示跳转按钮');
+		  }, 1000); // 延迟1秒显示按钮
+      }, 500);
+    }
+
+    // ========== 播放视频核心函数 ==========
+    function playVideo(videoId) {
+      if (dajianVideoPlaying) return;
+      
+      dajianVideoPlaying = true;
+      
+      // 停止所有视频
+      document.querySelectorAll('.video-container').forEach(video => {
+        video.classList.remove('playing');
+        const player = video.querySelector('video');
+        if (player) {
+          player.pause();
+          player.currentTime = 0;
+          player.removeEventListener('ended', handleVideoEnded);
+        }
+      });
+      
+      // 播放目标视频
+      const videoElement = document.getElementById(videoId);
+      if (!videoElement) return;
+      
+      currentVideoContainer = videoElement;
+      const videoPlayer = videoElement.querySelector('video');
+      if (!videoPlayer) return;
+      
+      // 强制显示视频容器
+      videoElement.classList.add('playing');
+      centerMainImg.style.opacity = '0';
+      
+      // 播放视频
+      videoPlayer.play().catch(err => {
+        console.error('播放打尖视频失败:', err);
+        dajianVideoPlaying = false;
+      });
+      videoPlayer.addEventListener('ended', handleVideoEnded, { once: true });
+    }
+
+    // ========== 视频结束处理 ==========
+    function handleVideoEnded() {
+      if (!currentVideoContainer) return;
+      
+      console.log('✅ 打尖视频播放完成');
+      
+      // 停止视频
+      const videoPlayer = currentVideoContainer.querySelector('video');
+      if (videoPlayer) {
+        videoPlayer.pause();
+        videoPlayer.currentTime = 0;
+      }
+      
+      // 隐藏视频容器
+      currentVideoContainer.classList.remove('playing');
+      
+      // 切换到before图片
+      const beforeImage = beforeImageMapping[currentDisplayedImage] || "zfzbefore.png";
+      centerMainImg.src = beforeImage;
+      currentDisplayedImage = beforeImage;
+      centerMainImg.style.opacity = '1';
+      
+      // 重置状态
+      currentVideoContainer = null;
+      dajianVideoPlaying = false;
+      
+      // 显示传花下一步按钮
+      if (dajianModeActive && !chuanhuaModeActive) {
+        setTimeout(() => {
+          nextStepChuanhuaImg.classList.add('show');
+        }, 500);
+      }
+    }
+
+    // ========== 播放打尖视频 ==========
+    function playDajianVideo() {
+      if (dajianVideoPlaying) return;
+      
+      const videoId = videoMapping[currentDisplayedImage];
+      if (!videoId) {
+        console.warn('⚠️ 找不到打尖视频:', currentDisplayedImage);
+        return;
+      }
+      
+      console.log('🎬 播放打尖视频:', videoId);
+      playVideo(videoId);
+    }
+
+    // ========== 获取传花视频源 ==========
+    function getChuanhuaVideoSrc(imageName) {
+      return chuanhuaVideoSrcMapping[imageName];
+    }
+
+    // ========== 核心修改2：播放传花背景视频（移除循环，添加结束停止逻辑） ==========
+    function playChuanhuaBgVideo() {
+      // 移除之前的ended事件监听，避免重复绑定
+      chuanhuaBgVideo.removeEventListener('ended', handleChuanhuaVideoEnded);
+      
+      // 获取对应视频文件
+      const videoSrc = getChuanhuaVideoSrc(currentDisplayedImage);
+      if (!videoSrc) {
+        alert('找不到对应的传花视频文件');
+        return;
+      }
+      
+      // 设置视频源
+      chuanhuaBgVideo.src = videoSrc;
+
+      // 核心：根据当前花型获取尺寸/位置配置
+      const flowerType = getFlowerTypeFromImage(currentDisplayedImage);
+      const config = chuanhuaVideoConfig[flowerType];
+      
+      // 应用独立的尺寸和位置
+      chuanhuaBgVideo.style.width = config.width;
+      chuanhuaBgVideo.style.height = config.height;
+      chuanhuaBgVideo.style.top = config.top;
+      chuanhuaBgVideo.style.left = config.left;
+      chuanhuaBgVideo.style.transform = config.transform;
+      chuanhuaBgVideo.style.objectFit = config.objectFit;
+      
+      // 显示并播放视频
+      chuanhuaBgVideo.classList.add('playing');
+      chuanhuaBgVideo.play().catch(err => {
+        console.log('⚠️ 传花背景视频自动播放被阻止，尝试静音播放');
+        chuanhuaBgVideo.muted = true;
+        chuanhuaBgVideo.play().then(() => {
+          console.log('✅ 传花背景视频静音播放成功（仅播放一次）');
+        }).catch(err2 => {
+          console.error('❌ 传花背景视频播放失败:', err2);
+        });
+      });
+      
+      // 添加视频结束事件监听
+      chuanhuaBgVideo.addEventListener('ended', handleChuanhuaVideoEnded, { once: true });
+      
+      console.log(`✅ 传花背景视频开始播放（仅一次），花型：${flowerType}，尺寸：${config.width}×${config.height}`);
+    }
+
+    // ========== 核心修改3：传花视频播放结束处理函数 ==========
+    function handleChuanhuaVideoEnded() {
+      console.log('✅ 传花视频播放完成，停止播放并保持最后一帧');
+      
+      // 停止视频播放（保持最后一帧显示）
+      chuanhuaBgVideo.pause();
+      
+      // 标记传花视频播放完成
+      chuanhuaVideoPlaying = false;
+
+      // ========== 新增：显示传花→烫绒下一步按钮 ==========
+      setTimeout(() => {
+        nextStepTangrongImg.classList.add('show');
+        console.log('🔘 显示传花→烫绒下一步按钮');
+      }, 500);
+    }
+
+    // ========== 新增：切换到烫绒页面函数 ==========
+    function switchToTangrongPage() {
+      console.log('🔄 切换到烫绒页面');
+      
+      // 隐藏传花→烫绒下一步按钮
+      nextStepTangrongImg.classList.remove('show');
+      
+      // 隐藏传花视频
+      chuanhuaBgVideo.classList.remove('playing');
+      
+      // 标记烫绒模式激活
+      tangrongModeActive = true;
+      
+      // 获取当前花型并显示对应烫绒图片
+      const flowerType = getFlowerTypeFromImage(currentDisplayedImage);
+      const tangrongImageSrc = tangrongImageMapping[flowerType];
+      
+      // 设置烫绒图片
+      tangrongMainImg.src = tangrongImageSrc;
+      
+      // 显示烫绒图片容器
+      tangrongImgContainer.classList.add('active');
+      
+      console.log(`✅ 显示烫绒图片：${tangrongImageSrc}，花型：${flowerType}`);
+    }
+
+    // ========== 工具拖拽逻辑 ==========
+    document.querySelectorAll('.result-tool-img').forEach(toolImg => {
+      // 拖拽结束
+      toolImg.addEventListener('dragend', (e) => {
+        const container = e.target.parentElement;
+        container.style.transform = originalTransforms[container.id];
+        
+        // 打尖模式下拖拽剪刀到中心
+        if (dajianModeActive && e.target.id === 'xiurongjianImg' && !chuanhuaModeActive) {
+          const centerRect = centerWrapper.getBoundingClientRect();
+          const dropX = e.clientX;
+          const dropY = e.clientY;
+          
+          if (dropX >= centerRect.left && dropX <= centerRect.right &&
+              dropY >= centerRect.top && dropY <= centerRect.bottom) {
+            playDajianVideo();
+          }
+        }
+      });
+
+      // 拖拽开始
+      toolImg.addEventListener('dragstart', (e) => {
+        const toolType = e.target.id;
+        e.dataTransfer.setData('toolType', toolType);
+        e.dataTransfer.setData('text/plain', toolType);
+        e.dataTransfer.effectAllowed = 'copy';
+        
+        const dragImage = new Image();
+        dragImage.src = e.target.src;
+        e.dataTransfer.setDragImage(dragImage, 50, 50);
+        
+        // 触发第二阶段
+        if (toolImg.id === 'xiurongjianImg' && imageChanged && !xiurongjianClicked && !secondStageActive && !dajianModeActive) {
+          startSecondStage();
+          xiurongjianClicked = true;
+        }
+      });
+    });
+
+    // ========== 编目板拖放逻辑 ==========
+    bianmubanDropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+
+    bianmubanDropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const toolType = e.dataTransfer.getData('toolType');
+      if (toolType === 'cuosibanImg') {
+        // 重置状态
+        if (bianmubanCuosiban) bianmubanCuosiban.remove();
+        cuosibanSlideCount = 0;
+        imageChanged = false;
+        xiurongjianClicked = false;
+        secondStageActive = false;
+        cuorongStageCompleted = false;
+        hideNextStepImage();
+        nextStepChuanhuaImg.classList.remove('show');
+        nextStepTangrongImg.classList.remove('show'); // 新增：隐藏烫绒下一步按钮
+        
+        // 停止传花背景视频
+        chuanhuaBgVideo.classList.remove('playing');
+        chuanhuaBgVideo.pause();
+        
+        // 隐藏烫绒图片
+        tangrongImgContainer.classList.remove('active');
+        tangrongModeActive = false;
+        
+        // 隐藏烫花效果
+        tanghuaImgContainer.classList.remove('active');
+        
+        // 移除直板夹
+        if (jiabanOnCenter) {
+          jiabanOnCenter.remove();
+          jiabanOnCenter = null;
+        }
+        
+        // 禁用滑动区域
+        jiabanSlideArea.classList.remove('active');
+        
+        currentDisplayedImage = currentImageInfo.initial || "zfz.png";
+        centerMainImg.src = currentDisplayedImage;
+        
+        // 创建搓丝板
+        bianmubanCuosiban = document.createElement('img');
+        bianmubanCuosiban.src = document.getElementById('cuosibanImg').src;
+        bianmubanCuosiban.alt = '编目板上的搓丝板';
+        bianmubanCuosiban.className = 'bianmuban-cuosiban';
+        bianmubanCuosiban.id = 'newCuosibanOnBianmuban';
+        
+        const dropRect = bianmubanDropArea.getBoundingClientRect();
+        const containerRect = bgContainer.getBoundingClientRect();
+        const left = dropRect.left - containerRect.left + (dropRect.width - 150) / 2;
+        const top = dropRect.top - containerRect.top + 50;
+        
+        bianmubanCuosiban.style.left = `${left}px`;
+        bianmubanCuosiban.style.top = `${top}px`;
+        bgContainer.appendChild(bianmubanCuosiban);
+        
+        // 对角线滑动
+        setupBianmubanCuosibanDiagonalDrag();
+        
+        // 双击移除
+        bianmubanCuosiban.addEventListener('dblclick', function() {
+          this.remove();
+          bianmubanCuosiban = null;
+          cuosibanSlideCount = 0;
+          xiurongjianClicked = false;
+          cuorongStageCompleted = false;
+          hideNextStepImage();
+          nextStepChuanhuaImg.classList.remove('show');
+          nextStepTangrongImg.classList.remove('show'); // 新增：隐藏烫绒下一步按钮
+          
+          // 停止传花背景视频
+          chuanhuaBgVideo.classList.remove('playing');
+          chuanhuaBgVideo.pause();
+
+          // 隐藏烫绒图片
+          tangrongImgContainer.classList.remove('active');
+          tangrongModeActive = false;
+
+          // 隐藏烫花效果
+          tanghuaImgContainer.classList.remove('active');
+          
+          // 移除直板夹
+          if (jiabanOnCenter) {
+            jiabanOnCenter.remove();
+            jiabanOnCenter = null;
+          }
+          
+          // 禁用滑动区域
+          jiabanSlideArea.classList.remove('active');
+        });
+      }
+    });
+
+    // ========== 搓丝板滑动逻辑 ==========
+    function setupBianmubanCuosibanDiagonalDrag() {
+      if (!bianmubanCuosiban) return;
+      
+      let isDragging = false;
+      let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+      
+      const dropRect = bianmubanDropArea.getBoundingClientRect();
+      const containerRect = bgContainer.getBoundingClientRect();
+      const minLeft = dropRect.left - containerRect.left + 10;
+      const maxLeft = minLeft + dropRect.width - 160;
+      const minTop = dropRect.top - containerRect.top + 10;
+      const maxTop = minTop + dropRect.height - 170;
+      
+      bianmubanCuosiban.addEventListener('mousedown', startDrag);
+      bianmubanCuosiban.addEventListener('touchstart', startDragTouch);
+      
+      function startDrag(e) {
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startLeft = parseInt(bianmubanCuosiban.style.left) || (minLeft + maxLeft) / 2;
+        startTop = parseInt(bianmubanCuosiban.style.top) || (minTop + maxTop) / 2;
+        
+        document.addEventListener('mousemove', doDrag);
+        document.addEventListener('mouseup', stopDrag);
+        e.preventDefault();
+      }
+      
+      function startDragTouch(e) {
+        isDragging = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startLeft = parseInt(bianmubanCuosiban.style.left) || (minLeft + maxLeft) / 2;
+        startTop = parseInt(bianmubanCuosiban.style.top) || (minTop + maxTop) / 2;
+        
+        document.addEventListener('touchmove', doDragTouch);
+        document.addEventListener('touchend', stopDrag);
+        e.preventDefault();
+      }
+      
+      function doDrag(e) {
+        if (!isDragging) return;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        
+        let newLeft = startLeft + deltaX;
+        let newTop = startTop + deltaY;
+        
+        newLeft = Math.max(minLeft, Math.min(newLeft, maxLeft));
+        newTop = Math.max(minTop, Math.min(newTop, maxTop));
+        
+        bianmubanCuosiban.style.left = `${newLeft}px`;
+        bianmubanCuosiban.style.top = `${newTop}px`;
+      }
+      
+      function doDragTouch(e) {
+        if (!isDragging) return;
+        const deltaX = e.touches[0].clientX - startX;
+        const deltaY = e.touches[0].clientY - startY;
+        
+        let newLeft = startLeft + deltaX;
+        let newTop = startTop + deltaY;
+        
+        newLeft = Math.max(minLeft, Math.min(newLeft, maxLeft));
+        newTop = Math.max(minTop, Math.min(newTop, maxTop));
+        
+        bianmubanCuosiban.style.left = `${newLeft}px`;
+        bianmubanCuosiban.style.top = `${newTop}px`;
+      }
+      
+      function stopDrag() {
+        isDragging = false;
+        document.removeEventListener('mousemove', doDrag);
+        document.removeEventListener('mouseup', stopDrag);
+        document.removeEventListener('touchmove', doDragTouch);
+        document.removeEventListener('touchend', stopDrag);
+        
+        if (!imageChanged) {
+          cuosibanSlideCount++;
+          if (cuosibanSlideCount >= slideThreshold) {
+            changeCenterImage();
+          }
+        }
+      }
+    }
+
+    // ========== 中心图片切换 ==========
+    function changeCenterImage() {
+      if (imageChanged) return;
+      
+      imageChanged = true;
+      centerMainImg.style.opacity = '0';
+      
+      setTimeout(() => {
+        const afterRubImage = currentImageInfo.afterRub || "zfz1.png";
+        centerMainImg.src = afterRubImage;
+        currentDisplayedImage = afterRubImage;
+        
+        centerMainImg.classList.add('replaced');
+        centerWrapper.classList.add('replaced-container');
+        
+        setTimeout(() => {
+          centerMainImg.style.opacity = '1';
+          cuorongStageCompleted = true;
+          showNextStepImage();
+        }, 50);
+      }, 500);
+    }
+
+    // ========== 下一步按钮显示/隐藏 ==========
+    function showNextStepImage() {
+      if (cuorongStageCompleted) {
+        nextStepImg.classList.add('show');
+      }
+    }
+
+    function hideNextStepImage() {
+      nextStepImg.classList.remove('show');
+    }
+
+    // ========== 切换到打尖模式 ==========
+    nextStepImg.addEventListener('click', function() {
+      if (dajianModeActive) return;
+      
+      dajianModeActive = true;
+      cuorongStageCompleted = false;
+      hideNextStepImage();
+      
+      const sourceImage = imageChanged ? currentDisplayedImage : currentImageInfo.initial || "zfz.png";
+      const dajianImage = dajianImageMapping[sourceImage] || "zfzafter.png";
+      
+      // 淡出旧图
+      centerMainImg.style.opacity = '0';
+      shouzhiWrapper.style.opacity = '0';
+      bianmubanWrapper.style.opacity = '0';
+      cuorongImg.style.opacity = '0';
+      
+      if (bianmubanCuosiban) {
+        bianmubanCuosiban.style.opacity = '0';
+      }
+      
+      // 替换图片
+      setTimeout(() => {
+        centerMainImg.src = dajianImage;
+        currentDisplayedImage = dajianImage;
+        cuorongImg.src = "dajian.png";
+        cuorongImg.alt = "大剪";
+        dajianCenterDropArea.style.display = 'block';
+        
+        centerMainImg.classList.remove('replaced', 'second-replaced');
+        centerWrapper.classList.remove('replaced-container', 'second-replaced-container');
+        
+        // 淡入新图
+        setTimeout(() => {
+          centerMainImg.style.opacity = '1';
+          cuorongImg.style.opacity = '1';
+          setupDajianCenterDropArea();
+        }, 100);
+      }, 300);
+    });
+
+    // ========== 打尖拖放区域 ==========
+    function setupDajianCenterDropArea() {
+      dajianCenterDropArea.replaceWith(dajianCenterDropArea.cloneNode(true));
+      const newDropArea = document.getElementById('dajianCenterDropArea');
+      
+      newDropArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      });
+
+      newDropArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const toolType = e.dataTransfer.getData('toolType');
+        if (toolType === 'xiurongjianImg') {
+          playDajianVideo();
+        }
+      });
+    }
+
+    // ========== 第二阶段效果 ==========
+    function startSecondStage() {
+      if (secondStageActive || dajianModeActive) return;
+      
+      secondStageActive = true;
+      
+      // 淡出旧图
+      centerMainImg.style.opacity = '0';
+      shouzhiWrapper.style.opacity = '0';
+      bianmubanWrapper.style.opacity = '0';
+      if (bianmubanCuosiban) {
+        bianmubanCuosiban.style.opacity = '0';
+      }
+      
+      setTimeout(() => {
+        cuorongImg.style.opacity = '0';
+        
+        setTimeout(() => {
+          // 替换图片
+          cuorongImg.src = "dajian.png";
+          cuorongImg.alt = "大剪";
+          const finalImage = currentImageInfo.final || "zfzafter.png";
+          centerMainImg.src = finalImage;
+          currentDisplayedImage = finalImage;
+          
+          centerMainImg.classList.remove('replaced');
+          centerMainImg.classList.add('second-replaced');
+          centerWrapper.classList.remove('replaced-container');
+          centerWrapper.classList.add('second-replaced-container');
+          
+          // 淡入新图并播放视频
+          setTimeout(() => {
+            centerMainImg.style.opacity = '1';
+            cuorongImg.style.opacity = '1';
+            playDajianVideo();
+          }, 0);
+        }, 0);
+      }, 0);
+    }
+
+    // ========== 修改：切换到传花页面（播放背景视频） ==========
+    nextStepChuanhuaImg.addEventListener('click', function() {
+      console.log('🔄 切换到传花页面（背景视频模式）');
+      console.log('当前图片:', currentDisplayedImage);
+      
+      // 播放传花背景视频
+      playChuanhuaBgVideo();
+      
+      // 隐藏下一步按钮
+      nextStepChuanhuaImg.classList.remove('show');
+      
+      // 标记传花模式激活
+      chuanhuaModeActive = true;
+    });
+
+    // ========== 按钮点击事件 ==========
+    nextStepTangrongImg.addEventListener('click', function() {
+      if (tanghuaImgContainer.classList.contains('active')) {
+        // 如果烫花效果已显示，跳转到下一个页面
+        console.log('🎉 制作完成，跳转到下一个页面');
+        
+        // 获取当前显示的烫花图片
+        const tanghuaImageSrc = tanghuaMainImg.src;
+        
+        // 提取图片名称（如 fhf1.jpg）
+        const imageName = tanghuaImageSrc.split('/').pop();
+        
+        // 保存到localStorage，用于index8.html读取
+        localStorage.setItem('flowerFinishedImage', imageName);
+        console.log('💾 保存烫花图片名到localStorage:', imageName);
+        
+        // 跳转到index7.html（绒花图片点击区域页面）
+        window.location.href = "/绒花1/flower-7/index7.html";
+        
+        // 保存音乐状态
+        if (musicIcon) {
+          audioState.currentTime = audio.currentTime;
+          audioState.isPlaying = !audio.paused;
+          audioState.icon = musicIcon.src;
+          localStorage.setItem('audioState', JSON.stringify(audioState));
+        }
+      } else {
+        // 其他情况（传花→烫绒阶段），切换到烫绒页面
+        switchToTangrongPage();
+      }
+    });
+
+    // ========== 全局拖拽处理 ==========
+    document.addEventListener('drop', (e) => {
+      if (e.target !== bianmubanDropArea && e.target !== dajianCenterDropArea) {
+        e.preventDefault();
+      }
+    });
+    
+    document.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+  </script>
+</body>
+</html>
